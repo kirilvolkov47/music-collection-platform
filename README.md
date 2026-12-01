@@ -56,6 +56,7 @@
 ## Документація
 
 Архітектура системи: [docs/architecture.md](docs/architecture.md)
+Модель даних: [docs/database.md](docs/database.md)
 
 ## Запуск проєкту
 
