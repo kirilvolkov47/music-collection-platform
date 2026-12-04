@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+
+  @@map("role")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(50)
+  email        String   @unique @db.VarChar(100)
+  passwordHash String   @map("password_hash") @db.VarChar(100)
+  role         Role     @default(USER)
+  isBlocked    Boolean  @default(false) @map("is_blocked")
+  createdAt    DateTime @default(now()) @map("created_at")
+  ratings      Rating[]
+
+  @@map("users")
+}
+
+model Artist {
+  id     Int           @id @default(autoincrement())
+  name   String        @unique @db.VarChar(100)
+  albums AlbumArtist[]
+
+  @@map("artists")
+}
+
+model Album {
+  id      Int           @id @default(autoincrement())
+  title   String        @db.VarChar(100)
+  artists AlbumArtist[]
+  tracks  Track[]
+
+  @@map("albums")
+}
+
+model AlbumArtist {
+  albumId  Int    @map("album_id")
+  artistId Int    @map("artist_id")
+  album    Album  @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  artist   Artist @relation(fields: [artistId], references: [id])
+
+  @@id([albumId, artistId])
+  @@index([artistId])
+  @@map("album_artists")
+}
+
+model Track {
+  id      Int      @id @default(autoincrement())
+  title   String   @db.VarChar(100)
+  albumId Int      @map("album_id")
+  album   Album    @relation(fields: [albumId], references: [id])
+  ratings Rating[]
+
+  @@unique([albumId, title])
+  @@map("tracks")
+}
+
+model Criterion {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique @db.VarChar(50)
+  ratings Rating[]
+
+  @@map("criteria")
+}
+
+model Rating {
+  userId      Int       @map("user_id")
+  trackId     Int       @map("track_id")
+  criterionId Int       @map("criterion_id")
+  score       Decimal?  @db.Decimal(3, 1)
+  isActive    Boolean   @default(true) @map("is_active")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track       Track     @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  criterion   Criterion @relation(fields: [criterionId], references: [id])
+
+  @@id([userId, trackId, criterionId])
+  @@index([trackId])
+  @@index([criterionId])
+  @@map("ratings")
+}
