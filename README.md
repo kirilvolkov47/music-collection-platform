@@ -55,12 +55,66 @@
 
 ## Документація
 
-Архітектура системи: [docs/architecture.md](docs/architecture.md)
+Архітектура системи: [docs/architecture.md](docs/architecture.md)<br>
 Модель даних: [docs/database.md](docs/database.md)
 
 ## Запуск проєкту
 
-Детальні команди запуску бази даних через Docker Compose будуть додані після виконання практичної роботи 3.
+### Передумови
+
+Перевірка виконувалась з Docker 29.9.3, Docker Compose v5.7.1, Node.js v26.13.1, npm 11.20.0 і Git 2.55.0.windows.4. Перед запуском потрібно відкрити Docker Desktop і дочекатися стану Engine running. Команди виконуються в PowerShell з кореня репозиторію.
+
+### Режим контейнерів
+
+У контейнері працює лише база даних PostgreSQL 16.4, сервіс db. Серверна частина запускається на комп'ютері без контейнера. Дані бази зберігаються в іменованому томі music_pgdata, який залишається після видалення контейнера.
+
+### Відтворення на порожньому сховищі
+
+1. Створити файли зі змінними. Якщо файл уже існує, він не замінюється. У файлах `.env` і `backend/.env` замінити change_me на один і той самий пароль, який складається лише з літер і цифр:
+
+```
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path backend\.env)) { Copy-Item backend\.env.example backend\.env }
+```
+
+2. Запустити базу даних:
+
+```
+docker compose up -d
+```
+
+3. Перевірити готовність. Запуск контейнера не означає, що база даних готова. База готова, коли в стовпці STATUS відображається healthy:
+
+```
+docker compose ps
+docker compose exec db pg_isready -h 127.0.0.1 -U music_user -d music_db
+```
+
+4. Встановити залежності та застосувати міграції:
+
+```
+cd backend
+npm install
+npx prisma generate
+npx prisma migrate deploy
+cd ..
+```
+
+5. Запустити перевірку запитів. Скрипт виконується один раз на порожній базі, оскільки тестові дані унікальні:
+
+```
+cd backend
+node lab3/lab3_run.js
+cd ..
+```
+
+### Зупинка
+
+```
+docker compose down
+```
+
+Команда видаляє контейнер, але залишає том з даними.
 
 ## Автор
 
